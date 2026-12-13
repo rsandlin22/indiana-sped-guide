@@ -32,6 +32,9 @@ h1{font-size:20px;font-weight:700;line-height:1.2;margin:0 0 4px;text-align:cent
 body.active h1,body.active .sub,body.active .samples{display:none}
 .bar{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 5px 5px 16px;background:var(--bg)}
 .bar:focus-within{border-color:var(--acc)}
+.reset{display:none;align-self:flex-start;border:0;background:none;color:var(--mute);font-size:14px;padding:6px 0;margin:0 0 6px;min-height:36px}
+.reset:hover{color:var(--ink)}
+body.active .reset{display:block}
 .bar input{flex:1;border:0;background:transparent;font-size:17px;padding:10px 0;outline:none}
 .bar button{border:0;background:var(--acc);color:var(--accink);border-radius:7px;min-height:40px;padding:0 18px;font-size:15px}
 .bar button:disabled{opacity:.5}
@@ -48,6 +51,7 @@ body.active h1,body.active .sub,body.active .samples{display:none}
  <section class="home">
   <h1>Indiana special education guide</h1>
   <p class="sub">Answers from Article 7 and IDOE's special education guidance</p>
+  <button type="button" class="reset" id="reset">← Start over</button>
   <form class="bar" id="askf" role="search">
    <label for="q" class="sr">Ask a question</label>
    <input id="q" type="search" maxlength="1000" autocomplete="off" placeholder="Ask about IEPs, evaluations, discipline, records…">
@@ -170,7 +174,7 @@ async function answer(el,slot,q,ctx,clar){
  slot.innerHTML=`<div class="ans">${clar.length?`<p class="chosen">${clar.map(c=>esc(c.q.replace(/\?$/,''))+': <b>'+esc(c.a)+'</b>').join(' · ')}</p>`:''}${rec.answer.map(p=>`<p>${esc(p)}</p>`).join('')}${rec.steps.length?`<h3>What you can do</h3><ol>${rec.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}${used.length?`<h3>Sources</h3>${used.map(k=>`<details><summary>${esc(k.cite||KB.sources[k.src].short)} <small>${esc(k.cite?k.title.replace(k.cite,'').trim():k.title)}</small></summary><p>${esc(k.text)}</p></details>`).join('')}`:''}
  <div class="acts"><button type="button" class="pdf">Download PDF memo</button><button type="button" class="new">New question</button></div><p class="msg" aria-live="polite"></p></div>`;
  slot.querySelector('.pdf').addEventListener('click',()=>savePDF(rec,slot.querySelector('.msg')));
- slot.querySelector('.new').addEventListener('click',()=>{window.scrollTo({top:0,behavior:'smooth'});$('#q').focus();});
+ slot.querySelector('.new').addEventListener('click',resetHome);
  done();
 }
 function fallback(slot,q,ctx,e){
@@ -182,6 +186,8 @@ const WHY={no_key:'The server has no Claude API key. In Railway, add the ANTHROP
 function problem(e){if(e&&e.code==='rate_limited')return 'Too many questions right now. Wait a minute and try again. Meanwhile, here are the closest passages.';const w=e&&WHY[e.detail]&&(WHY[e.detail]+(e.detail==='unparseable'&&e.message?' ('+e.message+')':''));return (w||('The AI assistant isn\'t available'+(e&&e.detail?' ('+e.detail+(e.message?': '+e.message:'')+')':'')+'.'))+' Here are the closest passages.';}
 function done(){busy=false;$('#go').disabled=false;}
 $('#askf').addEventListener('submit',e=>{e.preventDefault();start();});
+function resetHome(){history=[];busy=false;$('#go').disabled=false;$('#flow').innerHTML='';$('#q').value='';document.body.classList.remove('active');window.scrollTo({top:0});$('#q').focus();}
+$('#reset').addEventListener('click',resetHome);
 
 // ---- PDF memo ----
 let jsPDFp=null;
