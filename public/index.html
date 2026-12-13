@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indiana special education guide</title>
+<meta name="claude:search" content="A simple search page for Indiana special education rules. Parents, teachers, and administrators type a question, tap answers to a couple of follow-up questions, and get a plain-language answer citing Article 7 (511 IAC 7), which they can download as a PDF memo. It looks like a clean search engine home page with sample questions under the search bar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script>window.APP_CONFIG = { endpoint: '/api/ask' };</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1220);--ink:light-dark(#141a26,#e7ebf3);--mute:light-dark(#6b7385,#97a0b4);--line:light-dark(#e3e6ec,#262e40);--soft:light-dark(#f6f7f9,#151b2b);--acc:light-dark(#1b2c55,#9db4ec);--accink:light-dark(#ffffff,#0b1224)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;left:-9999px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:calc(100% - 40px);max-width:396px;margin:20px auto 0}
+.roles button{width:100%;border:1px solid var(--line);background:transparent;border-radius:8px;padding:0 8px;min-height:40px;font-size:14px;color:var(--mute)}
+.roles button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:0 20px}
+.home{min-height:62vh;display:flex;flex-direction:column;justify-content:center;padding:40px 0}
+body.active .home{min-height:0;padding:22px 0 8px}
+h1{font-size:20px;font-weight:700;line-height:1.2;margin:0 0 4px;text-align:center}
+.sub{text-align:center;color:var(--mute);margin:0 0 22px;font-size:14px}
+body.active h1,body.active .sub,body.active .samples{display:none}
+.bar{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 5px 5px 16px;background:var(--bg)}
+.bar:focus-within{border-color:var(--acc)}
+.bar input{flex:1;border:0;background:transparent;font-size:17px;padding:10px 0;outline:none}
+.bar button{border:0;background:var(--acc);color:var(--accink);border-radius:7px;min-height:40px;padding:0 18px;font-size:15px}
+.bar button:disabled{opacity:.5}
+.samples{display:flex;flex-direction:column;gap:2px;margin-top:16px}
+.samples button{border:0;background:transparent;text-align:start;padding:9px 12px;border-radius:8px;color:var(--mute);font-size:15px;min-height:44px}
+.samples button:hover{background:var(--soft);color:var(--ink)}
+</style>
+<nav class="roles" role="group" aria-label="I am a">
+ <button type="button" data-role="parent" aria-pressed="true">Parent</button>
+ <button type="button" data-role="teacher" aria-pressed="false">Teacher</button>
+ <button type="button" data-role="administrator" aria-pressed="false">Administrator</button>
+</nav>
+<main>
+ <section class="home">
+  <h1>Indiana special education guide</h1>
+  <p class="sub">Answers from Article 7 and IDOE's special education guidance</p>
+  <form class="bar" id="askf" role="search">
+   <label for="q" class="sr">Ask a question</label>
+   <input id="q" type="search" maxlength="1000" autocomplete="off" placeholder="Ask about IEPs, evaluations, discipline, records…">
+   <button id="go" type="submit">Ask</button>
+  </form>
+  <div class="samples" id="samples"></div>
+ </section>
+
+<style>
+.flow{padding:10px 0 60px;display:grid;gap:28px}
+.turn .qq{font-size:18px;font-weight:700;margin:0 0 12px;line-height:1.35}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--mute);font-weight:700}
+.fq{margin:0 0 16px}.fq:last-of-type{margin-bottom:8px}
+.fq p{margin:0 0 8px;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:40px;font-size:15px}
+.opts button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.skip{border:0;background:none;color:var(--mute);text-decoration:underline;padding:8px 0;min-height:44px;font-size:15px}
+.wait{color:var(--mute);display:flex;align-items:center;gap:10px}
+.wait::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ans p{margin:0 0 12px}
+.ans h3{font-size:15px;color:var(--mute);margin:18px 0 6px}
+.ans ol{margin:0;padding-inline-start:22px}.ans li{margin:4px 0}
+.chosen{font-size:15px;color:var(--mute);margin:-6px 0 14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acts button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 16px;min-height:40px;font-size:15px}
+.acts .pdf{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.msg{font-size:14px;color:var(--mute);margin-top:8px}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-size:15px;font-weight:700}
+summary small{font-weight:400;color:var(--mute)}
+details p{font-size:15px;white-space:pre-line;margin:8px 0 0}
+.out{border-inline-start:4px solid var(--acc);padding:4px 0 4px 16px}
+.out a{color:var(--acc)}
+</style>
+ <section class="flow" id="flow" aria-live="polite"></section>
+</main>
+
+<style>
+footer{font-size:13px;color:var(--mute);text-align:center;padding:16px 20px 22px;max-width:760px;margin:0 auto}
+</style>
+<footer>General information, not legal advice. Don't include names or other details that identify a student. Sources: 511 IAC 7 (official text, Dec 2026), IDOE Notice of Procedural Safeguards (Aug 2025), Navigating the Course (2019).</footer>
+
+<script src="rag.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=window.SpedRAG,cfg=window.APP_CONFIG||{};
+let KB=null,IX=null,byId={},role='parent',history=[],busy=false,sample=null,downloads=null,mode='loading';
+const ROLE_LABEL={parent:'Parent',teacher:'Teacher',administrator:'Administrator'};
+
+const SAMPLES={
+ parent:["The school keeps calling me to pick my child up early. Does that count as a suspension?","How long does the school have to evaluate my child?","I disagree with the school's evaluation. Can I get an outside one?","The school wants to change my child's IEP and I don't agree."],
+ teacher:["What am I responsible for if I'm a student's teacher of record?","A student's behavior is getting in the way of learning. When is an FBA needed?","Do I have to follow accommodations if they aren't working?","Can I be excused from a case conference meeting?"],
+ administrator:["When does a series of removals become a change of placement?","What has to happen within 10 days of a disciplinary change of placement?","When can we place a student in an interim alternative setting for 45 days?","A parent requested an IEE. What are our options and deadlines?"]
+};
+function renderSamples(){$('#samples').innerHTML=SAMPLES[role].map(s=>`<button type="button">${esc(s)}</button>`).join('');}
+$('#samples').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#q').value=b.textContent;start();}});
+document.querySelectorAll('.roles button').forEach(b=>b.addEventListener('click',()=>{role=b.dataset.role;document.querySelectorAll('.roles button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderSamples();}));
+renderSamples();
+
+// ---- AI calls: inside Claude via `sample`, self-hosted via the server endpoint ----
+async function callAI(stage,payload){
+ if(mode==='loading')await Promise.race([ready,new Promise(r=>setTimeout(r,8000))]);
+ if(mode==='claude'){
+  if(stage==='clarify'){const r=await sample(R.CLARIFY+'\n\n'+R.clarifyMessage(payload.q,role,payload.ctx),{modelTier:'quick',cache:false});return R.parseClarify(r.text);}
+  const r=await sample(R.SYSTEM+'\n\n'+R.userMessage(payload.q,role,payload.ctx,KB,history,payload.clar),{modelTier:'default',cache:false});return R.parse(r.text);
+ }
+ if(mode==='hosted'){
+  const res=await fetch(cfg.endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({stage,q:payload.q,role,history:history.slice(-3),clar:payload.clar||[]})});
+  if(!res.ok)throw {code:res.status===429?'rate_limited':'server'};
+  return res.json();
+ }
+ throw {code:'none'};
+}
+
+function outOfScopeHTML(lead){
+ return `<div class="out"><p>${esc(lead||"This guide covers special education rules for Indiana schools, and that question falls outside what it can answer.")}</p><p>Please contact the <b>special education department at your school or school corporation</b>, or the <b>Indiana Department of Education, Office of Special Education</b>: 317-232-0570, toll-free 1-877-851-4106, <a href="https://www.in.gov/doe/students/special-education/">in.gov/doe/students/special-education</a>.</p></div>`;
+}
+
+async function start(){
+ const q=$('#q').value.trim().slice(0,1000);if(!q||busy||!KB)return;
+ busy=true;$('#go').disabled=true;document.body.classList.add('active');$('#q').value='';
+ const el=document.createElement('article');el.className='turn';
+ el.innerHTML=`<p class="qq">${esc(q)}</p><div class="slot"><p class="wait">Reading the question…</p></div>`;
+ $('#flow').prepend(el);el.scrollIntoView({behavior:'smooth',block:'start'});
+ const slot=el.querySelector('.slot');
+ const ctx=R.retrieve(IX,q+' '+(history.at(-1)?.q||''),12);
+ if(!ctx.length){slot.innerHTML=outOfScopeHTML();done();return;}
+ let cl;
+ try{cl=await callAI('clarify',{q,ctx});}catch(e){return fallback(slot,q,ctx,e);}
+ if(!cl.in_scope){slot.innerHTML=outOfScopeHTML();done();return;}
+ if(!cl.questions.length)return answer(el,slot,q,ctx,[]);
+ // follow-up questions with tappable answers
+ const picks=cl.questions.map(x=>({q:x.q,a:''}));
+ slot.innerHTML=`<div class="card"><h2>A quick question or two, so the answer fits your situation</h2>${cl.questions.map((x,i)=>`<div class="fq"><p>${esc(x.q)}</p><div class="opts" data-i="${i}">${x.options.map(o=>`<button type="button" aria-pressed="false">${esc(o)}</button>`).join('')}<button type="button" aria-pressed="false">Not sure</button></div></div>`).join('')}<button type="button" class="skip">Skip and answer now</button></div>`;
+ busy=false;$('#go').disabled=false;
+ const go=()=>{if(slot.dataset.went)return;slot.dataset.went=1;busy=true;$('#go').disabled=true;answer(el,slot,q,ctx,picks.filter(p=>p.a));};
+ slot.addEventListener('click',e=>{
+  if(e.target.closest('.skip'))return go();
+  const b=e.target.closest('.opts button');if(!b)return;
+  const box=b.parentElement;box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  picks[+box.dataset.i].a=b.textContent;
+  if(picks.every(p=>p.a))setTimeout(go,250);
+ });
+}
+
+async function answer(el,slot,q,ctx,clar){
+ slot.innerHTML='<p class="wait">Checking Article 7 and the guidance…</p>';
+ let r;
+ try{r=await callAI('answer',{q,ctx,clar});}catch(e){return fallback(slot,q,ctx,e);}
+ if(r.covered===false){slot.innerHTML=outOfScopeHTML((r.answer||[])[0]);done();return;}
+ const used=(r.sources||[]).map(id=>byId[id]).filter(Boolean);
+ const rec={q,clar,role,subject:r.subject||q,answer:r.answer||[],steps:r.next_steps||[],sources:used,date:new Date()};
+ history.push({q,a:rec.answer.join(' ')});
+ slot.innerHTML=`<div class="ans">${clar.length?`<p class="chosen">${clar.map(c=>esc(c.q.replace(/\?$/,''))+': <b>'+esc(c.a)+'</b>').join(' · ')}</p>`:''}${rec.answer.map(p=>`<p>${esc(p)}</p>`).join('')}${rec.steps.length?`<h3>What you can do</h3><ol>${rec.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}${used.length?`<h3>Sources</h3>${used.map(k=>`<details><summary>${esc(k.cite||KB.sources[k.src].short)} <small>${esc(k.cite?k.title.replace(k.cite,'').trim():k.title)}</small></summary><p>${esc(k.text)}</p></details>`).join('')}`:''}
+ <div class="acts"><button type="button" class="pdf">Download PDF memo</button><button type="button" class="new">New question</button></div><p class="msg" aria-live="polite"></p></div>`;
+ slot.querySelector('.pdf').addEventListener('click',()=>savePDF(rec,slot.querySelector('.msg')));
+ slot.querySelector('.new').addEventListener('click',()=>{window.scrollTo({top:0,behavior:'smooth'});$('#q').focus();});
+ done();
+}
+function fallback(slot,q,ctx,e){
+ const top=ctx.slice(0,4);
+ slot.innerHTML=`<div class="ans"><p class="msg">${e&&e.code==='rate_limited'?'Too many questions right now. Wait a minute and try again.':'The AI assistant isn\'t available here, so these are the closest passages.'}</p>${top.map(k=>`<details><summary>${esc(k.cite||KB.sources[k.src].short)} <small>${esc(k.title)}</small></summary><p>${esc(k.text)}</p></details>`).join('')}</div>`;
+ done();
+}
+function done(){busy=false;$('#go').disabled=false;}
+$('#askf').addEventListener('submit',e=>{e.preventDefault();start();});
+
+// ---- PDF memo ----
+let jsPDFp=null;
+function loadPDF(){return jsPDFp||(jsPDFp=new Promise((ok,no)=>{const s=document.createElement('script');s.src='jspdf.umd.min.js';s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=no;document.head.append(s);}));}
+const ascii=t=>String(t).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/§/g,'Sec. ').replace(/→/g,'->').replace(/[^\x20-\x7E\n]/g,'');
+async function savePDF(rec,msg){
+ msg.textContent='Preparing the memo…';
+ let jsPDF;try{jsPDF=await loadPDF();}catch(e){msg.textContent='The PDF tool could not load. Check your connection and try again.';return;}
+ const doc=new jsPDF({unit:'pt',format:'letter'}),W=612,M=64,CW=W-2*M;let y=72;
+ const page=()=>{if(y>720){doc.addPage();y=72;}};
+ const text=(t,{size=11,bold=false,gap=4,indent=0,color=[20,30,30]}={})=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);for(const line of doc.splitTextToSize(ascii(t),CW-indent)){page();doc.text(line,M+indent,y);y+=size*1.35;}y+=gap;};
+ const rule=()=>{page();doc.setDrawColor(27,44,85);doc.setLineWidth(1);doc.line(M,y,W-M,y);y+=16;};
+ const date=rec.date.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+ text('MEMORANDUM',{size:18,bold:true,gap:10,color:[27,44,85]});
+ const row=(k,v)=>{doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(20,30,30);doc.text(k,M,y);doc.setFont('helvetica','normal');const ls=doc.splitTextToSize(ascii(v),CW-70);ls.forEach((l,i)=>{doc.text(l,M+70,y+i*15);});y+=ls.length*15+3;};
+ row('TO:',ROLE_LABEL[rec.role]+' file');row('FROM:','Indiana Special Education Guide');row('DATE:',date);row('RE:',rec.subject);
+ y+=6;rule();
+ text('Question',{size:12,bold:true});text(rec.q,{gap:8});
+ if(rec.clar.length){text('Situation details provided',{size:12,bold:true});rec.clar.forEach(c=>text('- '+c.q+' '+c.a,{indent:8,gap:2}));y+=6;}
+ text('Summary',{size:12,bold:true});rec.answer.forEach(p=>text(p,{gap:8}));
+ if(rec.steps.length){text('Recommended next steps',{size:12,bold:true});rec.steps.forEach((s,i)=>text((i+1)+'. '+s,{indent:8,gap:3}));y+=6;}
+ if(rec.sources.length){text('Authority',{size:12,bold:true});rec.sources.forEach(k=>{text((k.cite?k.cite+' - ':'')+(k.cite?k.title.replace(k.cite,'').trim():k.title)+' ('+KB.sources[k.src].short+')',{bold:true,size:10,gap:2});text(k.text.length>700?k.text.slice(0,700)+'...':k.text,{size:9,gap:8,color:[70,80,80]});});}
+ y+=4;rule();
+ text('This memo is general information generated from 511 IAC 7 (official text as of Dec 2026), the IDOE Notice of Procedural Safeguards (Aug 2025), and Navigating the Course (2019). It is not legal advice. Confirm details with your school\'s special education department or the Indiana Department of Education, Office of Special Education (317-232-0570).',{size:8.5,color:[100,110,110]});
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130,140,140);doc.text(`Page ${i} of ${n}`,W-M,760,{align:'right'});}
+ const blob=doc.output('blob'),name='Special education memo '+rec.date.toISOString().slice(0,10)+'.pdf';
+ try{
+  if(downloads){await downloads.save({filename:name,data:blob});msg.textContent='Memo saved.';return;}
+  if(mode==='hosted'){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg.textContent='Memo downloaded.';return;}
+  msg.textContent='Downloads aren\'t available in this view.';
+ }catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelled.':'The memo couldn\'t be saved here.';}
+}
+
+// ---- startup ----
+let ready=Promise.resolve();
+if(window.claude&&claude.use){
+ ready=claude.use('sample').then(s=>{mode=s?'claude':'none';sample=s;}).catch(()=>{mode='none';});
+ claude.use('downloads').then(d=>{downloads=d;}).catch(()=>{});
+}else mode=cfg.endpoint?'hosted':'none';
+fetch('kb.json').then(r=>r.json()).then(d=>{KB=d;IX=R.buildIndex(d.chunks);byId=Object.fromEntries(d.chunks.map(k=>[k.id,k]));});
+}
+</script>
+</body>
+</html>
