@@ -63,7 +63,7 @@ npm test                # smoke tests against a fake API
 4. Open **Settings → Networking** and click **Generate Domain** to get a public URL. You can add your own domain in the same place.
 5. From then on, every push to `main` redeploys.
 
-Optional variables: `MODEL` (answers, default `claude-sonnet-5-5`), `FAST_MODEL` (follow-up step, default `claude-haiku-5-5`) and `RATE_LIMIT_PER_MIN` (default `10`).
+Optional variables: `MODEL` (answers, default `claude-sonnet-5-5`), `FAST_MODEL` (follow-up step, default `claude-haiku-5-5`) `RATE_LIMIT_PER_MIN` (default `10`), and `ANTHROPIC_VERSION` (default `2026-10-21`). That API version rejects `temperature`, `top_p` and `top_k`, so the server doesn't send them.
 
 ## Before you share the link
 

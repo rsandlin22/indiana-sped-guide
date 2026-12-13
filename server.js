@@ -13,6 +13,7 @@ const KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.MODEL || 'claude-sonnet-5-5';          // answers
 const FAST_MODEL = process.env.FAST_MODEL || 'claude-haiku-5-5'; // follow-up questions and scope check
 const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MIN || 10); // questions per visitor per minute
+const API_VERSION = process.env.ANTHROPIC_VERSION || '2026-10-21';   // current Claude API version
 const PUBLIC = path.join(__dirname, 'public');
 
 const KB = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'kb.json'), 'utf8'));
@@ -56,11 +57,11 @@ async function ask(body) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     signal: AbortSignal.timeout(60000),
-    headers: { 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    headers: { 'x-api-key': KEY, 'anthropic-version': API_VERSION, 'content-type': 'application/json' },
     body: JSON.stringify({
       model: stage === 'clarify' ? FAST_MODEL : MODEL,
       max_tokens: stage === 'clarify' ? 400 : 1400,
-      temperature: 0.2,
+      // No temperature/top_p/top_k: API version 2026-10-21 rejects them with a 400.
       system: stage === 'clarify' ? R.CLARIFY : R.SYSTEM,
       messages: [{ role: 'user', content: stage === 'clarify' ? R.clarifyMessage(q, role, ctx) : R.userMessage(q, role, ctx, KB, history, clar) }]
     })
@@ -71,7 +72,7 @@ async function ask(body) {
     console.error(`Anthropic API error ${r.status} ${type}: ${msg}`);
     const detail = r.status === 401 ? 'bad_key' : r.status === 403 ? 'key_forbidden' : r.status === 404 ? 'bad_model'
       : r.status === 429 ? 'api_rate_limit' : /credit|billing|balance/i.test(msg) ? 'no_credit' : r.status === 529 ? 'api_overloaded' : 'api_error_' + r.status;
-    return [r.status === 429 ? 429 : 502, { error: 'upstream', detail }];
+    return [r.status === 429 ? 429 : 502, { error: 'upstream', detail, message: String(msg).slice(0, 300) }];
   }
   const data = await r.json();
   const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
@@ -96,7 +97,7 @@ function readBody(req, max = 16384) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname === '/healthz') return send(res, 200, { ok: true, api_key_set: Boolean(KEY), model: MODEL, fast_model: FAST_MODEL });
+    if (url.pathname === '/healthz') return send(res, 200, { ok: true, api_key_set: Boolean(KEY), model: MODEL, fast_model: FAST_MODEL, api_version: API_VERSION });
 
     if (url.pathname === '/api/ask') {
       if (req.method !== 'POST') return send(res, 405, { error: 'method' });
