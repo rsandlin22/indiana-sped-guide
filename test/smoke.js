@@ -26,7 +26,7 @@ server.listen(0, async () => {
   check('no sampling params sent', !('temperature' in sent) && !('top_p' in sent) && !('top_k' in sent));
   const a = await (await post({ stage: 'answer', q: 'My child keeps getting sent home early', role: 'teacher', clar: [{ q: 'IEP?', a: 'Yes' }] })).json();
   check('answer drops unknown sources', a.answer?.[0] === 'Test answer.' && a.sources.length === 0);
-  check('answer gets 12 passages + follow-ups', (sent.messages[0].content.match(/^\[(a7|ntc|nops)-/gm) || []).length === 12 && sent.messages[0].content.includes('FOLLOW-UP ANSWERS'));
+  check('answer gets 12 passages + follow-ups', (sent.messages[0].content.match(/^\[[a-z0-9]+-\d{4}\]/gm) || []).length === 12 && sent.messages[0].content.includes('FOLLOW-UP ANSWERS'));
   messyOnce = true; calls = 0;
   const m = await (await post({ stage: 'answer', q: 'My child keeps getting sent home early', role: 'parent' })).json();
   check('cut-off reply is retried and recovers', m.answer?.[0] === 'Test answer.' && calls === 2 && sent.max_tokens === 6000);
@@ -38,6 +38,15 @@ server.listen(0, async () => {
   check('proxied same-site request allowed', y.status === 200);
   const h = await (await realFetch(base + '/healthz')).json();
   check('health reports key status', h.api_key_set === true);
+  const R = globalThis.SpedRAG, KB = require('../public/kb.json'), IX = R.buildIndex(KB.chunks);
+  const fed = q => R.retrieve(IX, q, 12).filter(k => KB.sources[k.src].group === 'FED');
+  const at = R.retrieve(IX, 'Does the school have to provide an assistive technology device in the IEP?', 12);
+  check('AT question pulls federal AT guidance', fed('Does the school have to provide an assistive technology device in the IEP?').some(k => k.src === 'AT'));
+  check('AT question still leads with Article 7', at[0].src === 'A7' && at.filter(k => k.src === 'A7').length >= 5);
+  check('FBA consent question pulls FBA guidance', fed('Is parental consent required before an FBA?').some(k => k.src === 'FBA'));
+  check('restraint question pulls the 2025 letter', fed('Can my child be restrained or put in seclusion at school?').some(k => k.src === 'SR'));
+  check('monitoring question pulls OSEP Q&A', fed('How long does the state give a district to correct noncompliance after a finding?').some(k => k.src === 'GSQA'));
+  check('off-topic federal guidance stays out', fed('My child keeps getting sent home early').length === 0 && fed('How many days does the school have to complete an initial evaluation?').length <= 1);
   check('uses API version 2026-10-21', headers['anthropic-version'] === '2026-10-21');
   server.close();
 });

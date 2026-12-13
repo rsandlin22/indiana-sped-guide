@@ -9,8 +9,14 @@ A focused AI guide to Indiana special education rules for parents, teachers, and
 | Article 7, 511 IAC 7-32 to 7-50 | Official IAC text, retrieved Dec 2026 | Controls; at least 5 of every 12 passages sent to the AI come from it |
 | IDOE Notice of Procedural Safeguards | August 2025 | Newest plain-language source |
 | Navigating the Course | 2019 | Plain-language companion; yields where it differs from the two above |
+| OSEP QA 23-01 and DCL 23-01, *State General Supervision Responsibilities under Parts B and C of IDEA* | July 2023 | Federal guidance on monitoring, findings, correction, determinations and enforcement |
+| *Using Functional Behavioral Assessments to Create Supportive Learning Environments* (OSERS/OESE) | November 2024 | Federal guidance on FBAs, behavior plans and parental consent |
+| *Myths and Facts Surrounding Assistive Technology Devices and Services* | January 2024 | Federal guidance on IDEA assistive technology requirements |
+| Secretary Cardona's letter on restraint and seclusion | January 8, 2025 | Federal policy position; not a legal requirement |
 
-All three are in `public/kb.json`: 528 passages, with the last amendment date for each Article 7 section.
+Everything is in `public/kb.json`: 662 passages, with the last amendment date for each Article 7 section. The four federal documents add 134 passages, split by question, myth or section so each answer can cite, for example, "OSEP QA 23-01, Q. B-15".
+
+**How federal guidance is used.** It shares a quota of up to 3 of the 12 passages and is included only when it matches the question nearly as well as the best passage does, so it shows up for questions about monitoring, FBAs, assistive technology or restraint, and stays out of everyday Article 7 questions. The AI is told that this guidance is nonbinding except where it restates IDEA, that it never overrides Article 7, and to label it as federal guidance when it relies on it.
 
 ## How it works
 
@@ -71,6 +77,10 @@ Optional variables: `MODEL` (answers, default `claude-sonnet-5-5`), `FAST_MODEL`
 - **Accuracy review:** run 20 to 30 real questions, ideally with a special education attorney or IDOE reviewer, and check each citation against the rule.
 - **Privacy:** the page tells people not to enter names. Keep any analytics free of question text.
 - **Scale:** the rate limit is kept in memory, which suits a single Railway instance. Move it to Redis if you run more than one.
+
+## Adding or updating federal guidance
+
+The text of each federal document is in `sources/federal/`, made with `pdftotext -nopgbrk`. To refresh it or add a document, replace or add the text file, describe the source and its splitting in `tools/federal_build.py`, then run `python3 tools/federal_build.py` and `npm test`. The script replaces any earlier federal passages, so it's safe to rerun. Before each school year, check that each document is still posted on the IDEA website, since the Department can rescind guidance.
 
 ## Updating the rules
 
