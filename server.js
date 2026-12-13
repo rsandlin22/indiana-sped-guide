@@ -54,35 +54,53 @@ async function ask(body) {
   const ctx = R.retrieve(IX, q + ' ' + (history.at(-1)?.q || ''), 12);
   if (!ctx.length) return [200, stage === 'clarify' ? { in_scope: false, questions: [] } : { covered: false, answer: [], next_steps: [], sources: [] }];
 
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  const system = stage === 'clarify' ? R.CLARIFY : R.SYSTEM;
+  const content = stage === 'clarify' ? R.clarifyMessage(q, role, ctx) : R.userMessage(q, role, ctx, KB, history, clar);
+  const call = async (extra) => fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(90000),
     headers: { 'x-api-key': KEY, 'anthropic-version': API_VERSION, 'content-type': 'application/json' },
     body: JSON.stringify({
       model: stage === 'clarify' ? FAST_MODEL : MODEL,
-      max_tokens: stage === 'clarify' ? 400 : 1400,
+      // Generous limits: newer models may reason before answering, and a cut-off reply can't be parsed.
+      max_tokens: stage === 'clarify' ? 2000 : 6000,
       // No temperature/top_p/top_k: API version 2026-10-21 rejects them with a 400.
-      system: stage === 'clarify' ? R.CLARIFY : R.SYSTEM,
-      messages: [{ role: 'user', content: stage === 'clarify' ? R.clarifyMessage(q, role, ctx) : R.userMessage(q, role, ctx, KB, history, clar) }]
+      system,
+      messages: [{ role: 'user', content: content + (extra || '') }]
     })
   });
-  if (!r.ok) {
+
+  let r = await call();
+  const fail = async (r) => {
     let type = '', msg = '';
     try { const e = await r.json(); type = e?.error?.type || ''; msg = e?.error?.message || ''; } catch {}
     console.error(`Anthropic API error ${r.status} ${type}: ${msg}`);
     const detail = r.status === 401 ? 'bad_key' : r.status === 403 ? 'key_forbidden' : r.status === 404 ? 'bad_model'
       : r.status === 429 ? 'api_rate_limit' : /credit|billing|balance/i.test(msg) ? 'no_credit' : r.status === 529 ? 'api_overloaded' : 'api_error_' + r.status;
     return [r.status === 429 ? 429 : 502, { error: 'upstream', detail, message: String(msg).slice(0, 300) }];
+  };
+  if (!r.ok) return fail(r);
+
+  const readText = data => (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  let data = await r.json(), text = readText(data);
+  const tryParse = t => { try { return stage === 'clarify' ? R.parseClarify(t) : R.parse(t); } catch { return null; } };
+  let out = tryParse(text);
+  if (!out) {
+    // One retry with a firmer format reminder.
+    console.error(`Unreadable reply (stop_reason=${data.stop_reason}, blocks=${(data.content || []).map(b => b.type).join(',')}, chars=${text.length}); retrying`);
+    r = await call('\n\nIMPORTANT: Reply with the JSON object only. No preamble, no markdown, no code fences.');
+    if (!r.ok) return fail(r);
+    data = await r.json(); text = readText(data); out = tryParse(text);
   }
-  const data = await r.json();
-  const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-  try {
-    if (stage === 'clarify') return [200, R.parseClarify(text)];
-    const out = R.parse(text);
-    const ok = new Set(ctx.map(k => k.id));
-    out.sources = out.sources.filter(id => ok.has(id)); // only passages that were actually sent
-    return [200, out];
-  } catch { console.error('Could not parse model output'); return [502, { error: 'upstream', detail: 'unparseable' }]; }
+  if (!out) {
+    const diag = `stop_reason=${data.stop_reason}; blocks=${(data.content || []).map(b => b.type).join(',') || 'none'}; text_chars=${text.length}`;
+    console.error('Unreadable reply after retry: ' + diag);
+    return [502, { error: 'upstream', detail: 'unparseable', message: diag }];
+  }
+  if (stage === 'clarify') return [200, out];
+  const ok = new Set(ctx.map(k => k.id));
+  out.sources = out.sources.filter(id => ok.has(id)); // only passages that were actually sent
+  return [200, out];
 }
 
 function readBody(req, max = 16384) {

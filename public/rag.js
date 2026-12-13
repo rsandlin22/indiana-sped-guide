@@ -106,8 +106,7 @@ Return ONLY JSON: {"in_scope":true,"questions":[{"q":"question","options":["opti
   }
 
   function parseClarify(text) {
-    const a = text.indexOf('{'), b = text.lastIndexOf('}');
-    const r = JSON.parse(text.slice(a, b + 1));
+    const r = extractJSON(text);
     const qs = (Array.isArray(r.questions) ? r.questions : []).slice(0, 2)
       .map(x => ({ q: String(x.q || '').slice(0, 200), options: (Array.isArray(x.options) ? x.options : []).slice(0, 4).map(o => String(o).slice(0, 60)) }))
       .filter(x => x.q && x.options.length >= 2);
@@ -135,10 +134,18 @@ Return ONLY JSON, no other text: {"subject":"memo subject","answer":["paragraph"
     return `The person asking is ${AUDIENCE[role] || AUDIENCE.parent}.\n\nEXCERPTS\n${ex || '(none matched)'}\n\n${hist ? 'CONVERSATION SO FAR\n' + hist + '\n\n' : ''}QUESTION\n${q}${fu ? '\n\nFOLLOW-UP ANSWERS\n' + fu : ''}`;
   }
 
-  function parse(text) {
-    const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  // Pull the JSON object out of a reply, tolerating code fences, preambles, smart quotes and trailing commas.
+  function extractJSON(text) {
+    let t = String(text || '').replace(/```(?:json)?/gi, '');
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
     if (a < 0 || b < a) throw new Error('unparseable');
-    const r = JSON.parse(text.slice(a, b + 1));
+    t = t.slice(a, b + 1);
+    try { return JSON.parse(t); } catch {}
+    return JSON.parse(t.replace(/[\u201c\u201d]/g, '"').replace(/,\s*([}\]])/g, '$1'));
+  }
+
+  function parse(text) {
+    const r = extractJSON(text);
     const arr = v => Array.isArray(v) ? v.map(String) : [];
     return { subject: String(r.subject || '').slice(0, 120), answer: arr(r.answer), next_steps: arr(r.next_steps), sources: arr(r.sources), covered: r.covered !== false };
   }

@@ -142,7 +142,7 @@ async function start(){
  const ctx=R.retrieve(IX,q+' '+(history.at(-1)?.q||''),12);
  if(!ctx.length){slot.innerHTML=outOfScopeHTML();done();return;}
  let cl;
- try{cl=await callAI('clarify',{q,ctx});}catch(e){return fallback(slot,q,ctx,e);}
+ try{cl=await callAI('clarify',{q,ctx});}catch(e){if(['no_key','bad_key','key_forbidden','no_credit','bad_model','cross_site'].includes(e&&e.detail)||e.code==='rate_limited'||e.code==='none')return fallback(slot,q,ctx,e);cl={in_scope:true,questions:[]};}
  if(!cl.in_scope){slot.innerHTML=outOfScopeHTML();done();return;}
  if(!cl.questions.length)return answer(el,slot,q,ctx,[]);
  // follow-up questions with tappable answers
@@ -160,11 +160,11 @@ async function start(){
 }
 
 async function answer(el,slot,q,ctx,clar){
- slot.innerHTML='<p class="wait">Checking Article 7 and the guidance…</p>';
+ slot.innerHTML='<p class="wait">Checking Article 7 and the guidance… this can take 20–30 seconds.</p>';
  let r;
  try{r=await callAI('answer',{q,ctx,clar});}catch(e){return fallback(slot,q,ctx,e);}
  if(r.covered===false){slot.innerHTML=outOfScopeHTML((r.answer||[])[0]);done();return;}
- const used=(r.sources||[]).map(id=>byId[id]).filter(Boolean);
+ const used=[...new Set(r.sources||[])].map(id=>byId[id]).filter(Boolean).filter((k,i,a)=>!k.cite||a.findIndex(x=>x.cite===k.cite)===i);
  const rec={q,clar,role,subject:r.subject||q,answer:r.answer||[],steps:r.next_steps||[],sources:used,date:new Date()};
  history.push({q,a:rec.answer.join(' ')});
  slot.innerHTML=`<div class="ans">${clar.length?`<p class="chosen">${clar.map(c=>esc(c.q.replace(/\?$/,''))+': <b>'+esc(c.a)+'</b>').join(' · ')}</p>`:''}${rec.answer.map(p=>`<p>${esc(p)}</p>`).join('')}${rec.steps.length?`<h3>What you can do</h3><ol>${rec.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}${used.length?`<h3>Sources</h3>${used.map(k=>`<details><summary>${esc(k.cite||KB.sources[k.src].short)} <small>${esc(k.cite?k.title.replace(k.cite,'').trim():k.title)}</small></summary><p>${esc(k.text)}</p></details>`).join('')}`:''}
@@ -174,12 +174,12 @@ async function answer(el,slot,q,ctx,clar){
  done();
 }
 function fallback(slot,q,ctx,e){
- const top=ctx.slice(0,4);
+ const seen=new Set(),top=ctx.filter(k=>{const key=k.cite||k.id;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,4);
  slot.innerHTML=`<div class="ans"><p class="msg">${esc(problem(e))}</p>${top.map(k=>`<details><summary>${esc(k.cite||KB.sources[k.src].short)} <small>${esc(k.cite?k.title.replace(k.cite,'').trim():k.title)}</small></summary><p>${esc(k.text)}</p></details>`).join('')}</div>`;
  done();
 }
 const WHY={no_key:'The server has no Claude API key. In Railway, add the ANTHROPIC_API_KEY variable and redeploy.',bad_key:'The Claude API key on the server was rejected. Check ANTHROPIC_API_KEY in Railway.',key_forbidden:'The Claude API key doesn\'t have permission for this request.',no_credit:'The Claude API account is out of credit. Add credit in the Anthropic Console.',bad_model:'The server is set to a Claude model this API key can\'t use. Check the MODEL and FAST_MODEL variables.',api_rate_limit:'The Claude API is limiting requests right now. Try again in a minute.',api_overloaded:'The Claude API is busy right now. Try again shortly.',api_timeout:'The Claude API took too long to respond. Try again.',api_unreachable:'The server couldn\'t reach the Claude API.',cross_site:'The request was blocked as coming from another site.',unparseable:'The AI\'s reply couldn\'t be read. Try asking again.'};
-function problem(e){if(e&&e.code==='rate_limited')return 'Too many questions right now. Wait a minute and try again. Meanwhile, here are the closest passages.';const w=e&&WHY[e.detail];return (w||('The AI assistant isn\'t available'+(e&&e.detail?' ('+e.detail+(e.message?': '+e.message:'')+')':'')+'.'))+' Here are the closest passages.';}
+function problem(e){if(e&&e.code==='rate_limited')return 'Too many questions right now. Wait a minute and try again. Meanwhile, here are the closest passages.';const w=e&&WHY[e.detail]&&(WHY[e.detail]+(e.detail==='unparseable'&&e.message?' ('+e.message+')':''));return (w||('The AI assistant isn\'t available'+(e&&e.detail?' ('+e.detail+(e.message?': '+e.message:'')+')':'')+'.'))+' Here are the closest passages.';}
 function done(){busy=false;$('#go').disabled=false;}
 $('#askf').addEventListener('submit',e=>{e.preventDefault();start();});
 

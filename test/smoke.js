@@ -2,10 +2,12 @@
 process.env.ANTHROPIC_API_KEY = 'test';
 process.env.PORT = 0;
 const realFetch = globalThis.fetch;
-let sent, headers;
+let sent, headers, messyOnce = false, calls = 0;
 globalThis.fetch = async (url, init) => {
   if (!String(url).includes('anthropic.com')) return realFetch(url, init);
   sent = JSON.parse(init.body); headers = init.headers;
+  calls++;
+  if (messyOnce) { messyOnce = false; return new Response(JSON.stringify({ stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '...' }, { type: 'text', text: '{"subject":"Cut off mid' }] })); }
   const t = sent.system.startsWith('You screen')
     ? '{"in_scope":true,"questions":[{"q":"Does your child have an IEP?","options":["Yes","No"]}]}'
     : '{"subject":"Test","answer":["Test answer."],"next_steps":["Step"],"sources":["FAKE"],"covered":true}';
@@ -25,6 +27,9 @@ server.listen(0, async () => {
   const a = await (await post({ stage: 'answer', q: 'My child keeps getting sent home early', role: 'teacher', clar: [{ q: 'IEP?', a: 'Yes' }] })).json();
   check('answer drops unknown sources', a.answer?.[0] === 'Test answer.' && a.sources.length === 0);
   check('answer gets 12 passages + follow-ups', (sent.messages[0].content.match(/^\[(a7|ntc|nops)-/gm) || []).length === 12 && sent.messages[0].content.includes('FOLLOW-UP ANSWERS'));
+  messyOnce = true; calls = 0;
+  const m = await (await post({ stage: 'answer', q: 'My child keeps getting sent home early', role: 'parent' })).json();
+  check('cut-off reply is retried and recovers', m.answer?.[0] === 'Test answer.' && calls === 2 && sent.max_tokens === 6000);
   const o = await (await post({ stage: 'clarify', q: 'zzqx blorp', role: 'parent' })).json();
   check('no-match is out of scope', o.in_scope === false);
   const x = await realFetch(base + '/api/ask', { method: 'POST', headers: { 'sec-fetch-site': 'cross-site' }, body: '{}' });
