@@ -122,7 +122,7 @@ async function callAI(stage,payload){
  }
  if(mode==='hosted'){
   const res=await fetch(cfg.endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({stage,q:payload.q,role,history:history.slice(-3),clar:payload.clar||[]})});
-  if(!res.ok)throw {code:res.status===429?'rate_limited':'server'};
+  if(!res.ok){let d={};try{d=await res.json();}catch(e){}throw {code:res.status===429&&d.error==='rate_limited'?'rate_limited':'server',detail:d.detail||('http_'+res.status)};}
   return res.json();
  }
  throw {code:'none'};
@@ -175,9 +175,11 @@ async function answer(el,slot,q,ctx,clar){
 }
 function fallback(slot,q,ctx,e){
  const top=ctx.slice(0,4);
- slot.innerHTML=`<div class="ans"><p class="msg">${e&&e.code==='rate_limited'?'Too many questions right now. Wait a minute and try again.':'The AI assistant isn\'t available here, so these are the closest passages.'}</p>${top.map(k=>`<details><summary>${esc(k.cite||KB.sources[k.src].short)} <small>${esc(k.title)}</small></summary><p>${esc(k.text)}</p></details>`).join('')}</div>`;
+ slot.innerHTML=`<div class="ans"><p class="msg">${esc(problem(e))}</p>${top.map(k=>`<details><summary>${esc(k.cite||KB.sources[k.src].short)} <small>${esc(k.cite?k.title.replace(k.cite,'').trim():k.title)}</small></summary><p>${esc(k.text)}</p></details>`).join('')}</div>`;
  done();
 }
+const WHY={no_key:'The server has no Claude API key. In Railway, add the ANTHROPIC_API_KEY variable and redeploy.',bad_key:'The Claude API key on the server was rejected. Check ANTHROPIC_API_KEY in Railway.',key_forbidden:'The Claude API key doesn\'t have permission for this request.',no_credit:'The Claude API account is out of credit. Add credit in the Anthropic Console.',bad_model:'The server is set to a Claude model this API key can\'t use. Check the MODEL and FAST_MODEL variables.',api_rate_limit:'The Claude API is limiting requests right now. Try again in a minute.',api_overloaded:'The Claude API is busy right now. Try again shortly.',api_timeout:'The Claude API took too long to respond. Try again.',api_unreachable:'The server couldn\'t reach the Claude API.',cross_site:'The request was blocked as coming from another site.',unparseable:'The AI\'s reply couldn\'t be read. Try asking again.'};
+function problem(e){if(e&&e.code==='rate_limited')return 'Too many questions right now. Wait a minute and try again. Meanwhile, here are the closest passages.';const w=e&&WHY[e.detail];return (w||('The AI assistant isn\'t available'+(e&&e.detail?' ('+e.detail+')':'')+'.'))+' Here are the closest passages.';}
 function done(){busy=false;$('#go').disabled=false;}
 $('#askf').addEventListener('submit',e=>{e.preventDefault();start();});
 

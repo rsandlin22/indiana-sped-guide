@@ -26,7 +26,11 @@ server.listen(0, async () => {
   check('answer gets 12 passages + follow-ups', (sent.messages[0].content.match(/^\[(a7|ntc|nops)-/gm) || []).length === 12 && sent.messages[0].content.includes('FOLLOW-UP ANSWERS'));
   const o = await (await post({ stage: 'clarify', q: 'zzqx blorp', role: 'parent' })).json();
   check('no-match is out of scope', o.in_scope === false);
-  const x = await realFetch(base + '/api/ask', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
+  const x = await realFetch(base + '/api/ask', { method: 'POST', headers: { 'sec-fetch-site': 'cross-site' }, body: '{}' });
   check('blocks other sites', x.status === 403);
+  const y = await post({ stage: 'clarify', q: 'evaluation timeline', role: 'parent' });
+  check('proxied same-site request allowed', y.status === 200);
+  const h = await (await realFetch(base + '/healthz')).json();
+  check('health reports key status', h.api_key_set === true);
   server.close();
 });

@@ -65,8 +65,14 @@ async function ask(body) {
       messages: [{ role: 'user', content: stage === 'clarify' ? R.clarifyMessage(q, role, ctx) : R.userMessage(q, role, ctx, KB, history, clar) }]
     })
   });
-  if (r.status === 429) return [429, { error: 'busy' }];
-  if (!r.ok) { console.error('Anthropic API error', r.status); return [502, { error: 'upstream' }]; }
+  if (!r.ok) {
+    let type = '', msg = '';
+    try { const e = await r.json(); type = e?.error?.type || ''; msg = e?.error?.message || ''; } catch {}
+    console.error(`Anthropic API error ${r.status} ${type}: ${msg}`);
+    const detail = r.status === 401 ? 'bad_key' : r.status === 403 ? 'key_forbidden' : r.status === 404 ? 'bad_model'
+      : r.status === 429 ? 'api_rate_limit' : /credit|billing|balance/i.test(msg) ? 'no_credit' : r.status === 529 ? 'api_overloaded' : 'api_error_' + r.status;
+    return [r.status === 429 ? 429 : 502, { error: 'upstream', detail }];
+  }
   const data = await r.json();
   const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
   try {
@@ -75,7 +81,7 @@ async function ask(body) {
     const ok = new Set(ctx.map(k => k.id));
     out.sources = out.sources.filter(id => ok.has(id)); // only passages that were actually sent
     return [200, out];
-  } catch { return [502, { error: 'unparseable' }]; }
+  } catch { console.error('Could not parse model output'); return [502, { error: 'upstream', detail: 'unparseable' }]; }
 }
 
 function readBody(req, max = 16384) {
@@ -90,17 +96,19 @@ function readBody(req, max = 16384) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname === '/healthz') return send(res, 200, { ok: true });
+    if (url.pathname === '/healthz') return send(res, 200, { ok: true, api_key_set: Boolean(KEY), model: MODEL, fast_model: FAST_MODEL });
 
     if (url.pathname === '/api/ask') {
       if (req.method !== 'POST') return send(res, 405, { error: 'method' });
-      const origin = req.headers.origin, host = req.headers['x-forwarded-host'] || req.headers.host;
-      if (origin && new URL(origin).host !== host) return send(res, 403, { error: 'forbidden' });
+      // Block calls from other websites. Sec-Fetch-Site is set by the browser and survives Railway's proxy.
+      if (req.headers['sec-fetch-site'] === 'cross-site') return send(res, 403, { error: 'forbidden', detail: 'cross_site' });
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'anon').split(',')[0].trim();
       if (limited(ip)) return send(res, 429, { error: 'rate_limited' });
-      if (!KEY) return send(res, 503, { error: 'ANTHROPIC_API_KEY is not set' });
+      if (!KEY) return send(res, 503, { error: 'config', detail: 'no_key' });
       let body; try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'bad request' }); }
-      const [status, out] = await ask(body);   // questions are never logged or stored
+      let status, out;
+      try { [status, out] = await ask(body); }   // questions are never logged or stored
+      catch (e) { console.error('Could not reach the Claude API:', e.name, e.message); [status, out] = [502, { error: 'upstream', detail: e.name === 'TimeoutError' ? 'api_timeout' : 'api_unreachable' }]; }
       return send(res, status, out, undefined, { 'cache-control': 'no-store' });
     }
 
